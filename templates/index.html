@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Lyftr Scraper - Demo</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .section { border: 1px solid #ddd; margin: 8px 0; padding: 8px; }
+    .label { font-weight: bold; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 8px; overflow:auto; max-height:300px; }
+  </style>
+</head>
+<body>
+  <h1>Universal Website Scraper (MVP)</h1>
+  <input id="url" placeholder="https://example.com" style="width:60%" />
+  <button id="scrapeBtn">Scrape</button>
+  <span id="loading" style="display:none">Loading...</span>
+  <div id="error" style="color:red"></div>
+  <div id="resultArea"></div>
+  <script>
+    document.getElementById('scrapeBtn').addEventListener('click', async () => {
+      const url = document.getElementById('url').value.trim();
+      if (!url) { alert('Enter a URL'); return; }
+      document.getElementById('loading').style.display = 'inline';
+      document.getElementById('error').textContent = '';
+      document.getElementById('resultArea').innerHTML = '';
+      try {
+        const resp = await fetch('/scrape', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ url })
+        });
+        const data = await resp.json();
+        document.getElementById('loading').style.display = 'none';
+        if (!resp.ok) {
+          document.getElementById('error').textContent = JSON.stringify(data);
+          return;
+        }
+        const result = data.result;
+        const container = document.getElementById('resultArea');
+        const dlBtn = document.createElement('button');
+        dlBtn.textContent = 'Download JSON';
+        dlBtn.onclick = () => {
+          const blob = new Blob([JSON.stringify(result, null, 2)], {type:'application/json'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'scrape_result.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        };
+        container.appendChild(dlBtn);
+
+        const metaDiv = document.createElement('div');
+        metaDiv.innerHTML = `<h3>Meta</h3><pre>${JSON.stringify(result.meta, null, 2)}</pre>`;
+        container.appendChild(metaDiv);
+
+        const sectionsDiv = document.createElement('div');
+        sectionsDiv.innerHTML = '<h3>Sections</h3>';
+        result.sections.forEach((s, idx) => {
+          const sec = document.createElement('div'); sec.className='section';
+          const label = document.createElement('div'); label.className='label'; label.textContent = `${s.label} (${s.type})`;
+          const content = document.createElement('div'); content.style.display='none';
+          content.innerHTML = `<pre>${JSON.stringify(s, null, 2)}</pre>`;
+          label.onclick = () => content.style.display = content.style.display === 'none' ? 'block' : 'none';
+          sec.appendChild(label);
+          sec.appendChild(content);
+          sectionsDiv.appendChild(sec);
+        });
+        container.appendChild(sectionsDiv);
+
+        if (result.errors && result.errors.length) {
+          const e = document.createElement('div'); e.style.color='red';
+          e.innerHTML = `<h3>Errors</h3><pre>${JSON.stringify(result.errors, null, 2)}</pre>`;
+          container.appendChild(e);
+        }
+      } catch (err) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').textContent = err.toString();
+      }
+    });
+  </script>
+</body>
+</html>

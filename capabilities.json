@@ -1,0 +1,17 @@
+{
+  "static_scraping": true,
+  "dynamic_scraping": true,
+  "javascript_rendering": true,
+  "click_interactions": true,
+  "load_more_clicks": true,
+  "infinite_scroll": true,
+  "pagination_links": false,
+  "form_interaction": false,
+  "authentication": false,
+  "search_interaction": false,
+  "cookie_banner_handling": "basic",
+  "screenshot_capture": true,
+  "html_truncation": true,
+  "section_grouping": "semantic-landmarks-and-headings",
+  "notes": "This MVP is static-first (httpx + BeautifulSoup). If content is minimal, it falls back to Playwright (async API). On Windows run uvicorn without --reload."
+}
